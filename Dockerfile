@@ -66,7 +66,8 @@ RUN gcc main.c -Wall -Wextra -Werror -Wpedantic -Wno-unused-parameter -O3 \
 
 # final stage
 
-FROM enclaive/gramine-os:jammy-7e9d6925
+FROM gramineproject/gramine:1.9-jammy
+
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends liblzo2-2 \
@@ -86,9 +87,11 @@ COPY --from=middlemain /build/launcher /app/
 COPY ./mariadb.manifest.template ./entrypoint.sh ./conf/init.sql /app/
 COPY ./conf/my.cnf /etc/
 
+RUN gramine-sgx-gen-private-key
+
 RUN gramine-argv-serializer "/app/mariadbd" "--init-file=/app/init.sql" > ./argv \
     && gramine-manifest -Darch_libdir=/lib/x86_64-linux-gnu mariadb.manifest.template mariadb.manifest \
-    && gramine-sgx-sign --key "$SGX_SIGNER_KEY" --manifest mariadb.manifest --output mariadb.manifest.sgx
+    && gramine-sgx-sign --manifest mariadb.manifest --output mariadb.manifest.sgx
 
 VOLUME /data/
 
